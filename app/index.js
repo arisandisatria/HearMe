@@ -41,7 +41,7 @@ export default function App() {
             style={styles.button}
             onPress={() =>
               router.push({
-                pathname: "/room-queue",
+                pathname: "/volunteer/volunteer-room",
                 params: { role: "volunteer" },
               })
             }
