@@ -20,6 +20,8 @@ export default function ChatScreen() {
 
   const { role, roomId } = useLocalSearchParams();
 
+  const currentUserRole = role;
+
   useEffect(() => {
     const chatRef = ref(db, `chat/${roomId}/messages`);
 
@@ -81,19 +83,21 @@ export default function ChatScreen() {
           contentContainerStyle={{ paddingVertical: 16 }}
         >
           {messages.map((msg) => {
-            const isUser = msg.sender === "user";
+            const userRole = msg.sender === currentUserRole;
             return (
               <View
                 key={msg.id}
                 style={[
                   styles.chatBubble,
-                  isUser ? styles.userBubble : styles.volunteerBubble,
+                  userRole
+                    ? [styles.rightBubble, { alignSelf: "flex-end" }]
+                    : [styles.leftBubble, { alignSelf: "flex-start" }],
                 ]}
               >
                 <Text
                   style={[
                     styles.chatText,
-                    isUser ? styles.userText : styles.volunteerText,
+                    userRole ? styles.rightBubbleText : styles.leftBubbleText,
                   ]}
                 >
                   {msg.text}
@@ -168,24 +172,22 @@ const styles = StyleSheet.create({
     marginVertical: 6,
     maxWidth: "75%",
   },
-  userBubble: {
+  rightBubble: {
     backgroundColor: "#2563EB",
-    alignSelf: "flex-end",
     borderBottomRightRadius: 4,
   },
-  volunteerBubble: {
+  leftBubble: {
     backgroundColor: "#F3F4F6",
-    alignSelf: "flex-start",
     borderBottomLeftRadius: 4,
   },
   chatText: {
     fontSize: 14,
     lineHeight: 20,
   },
-  userText: {
+  rightBubbleText: {
     color: "#FFFFFF",
   },
-  volunteerText: {
+  leftBubbleText: {
     color: "#1F2937",
   },
   inputContainer: {
