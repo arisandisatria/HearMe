@@ -41,16 +41,21 @@ export default function App() {
             style={styles.button}
             onPress={() =>
               router.push({
-                pathname: "/volunteer/volunteer-room",
-                params: { role: "volunteer" },
+                pathname: "/listener/listener-chat-history",
+                params: { role: "listener" },
               })
             }
           >
-            <Text style={styles.buttonText}>Mulai sebagai Volunteer</Text>
+            <Text style={styles.buttonText}>Mulai sebagai Listener</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.button}
-            onPress={() => handleCreateUserRoom()}
+            onPress={() =>
+              router.push({
+                pathname: "/user/available-listener",
+                params: { role: "user" },
+              })
+            }
           >
             <Text style={styles.buttonText}>Mulai sebagai User</Text>
           </TouchableOpacity>
@@ -63,7 +68,7 @@ export default function App() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F9FAFB",
+    backgroundColor: "#0F172A",
   },
   content: {
     flex: 1,
@@ -74,12 +79,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 32,
     fontWeight: "bold",
-    color: "#1F2937",
+    color: "#F1F5F9",
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 16,
-    color: "#6B7280",
+    color: "#94A3B8",
     textAlign: "center",
     marginBottom: 32,
   },
@@ -88,7 +93,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   button: {
-    backgroundColor: "#4F46E5",
+    backgroundColor: "#38BDF8",
     paddingVertical: 16,
     paddingHorizontal: 32,
     borderRadius: 12,
@@ -96,7 +101,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   buttonText: {
-    color: "#FFFFFF",
+    color: "#0F172A",
     fontSize: 16,
     fontWeight: "600",
   },
