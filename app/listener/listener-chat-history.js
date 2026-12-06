@@ -54,7 +54,7 @@ export default function ListenerChatHistory() {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <TouchableOpacity
-          onPress={() => router.back()}
+          onPress={() => router.replace("/")}
           activeOpacity={0.75}
           style={styles.backButton}
         >
@@ -63,9 +63,7 @@ export default function ListenerChatHistory() {
 
         <View style={styles.headerCenter}>
           <Text style={styles.headerTitle}>Riwayat Chat</Text>
-          <Text style={styles.headerSubtitle}>
-            {role === "user" ? "Sesi curhatmu" : "Sesi yang pernah ditangani"}
-          </Text>
+          <Text style={styles.headerSubtitle}>Sesi yang pernah ditangani</Text>
         </View>
 
         <View style={styles.headerRightSpacer} />
@@ -73,19 +71,15 @@ export default function ListenerChatHistory() {
 
       <ScrollView
         style={styles.scrollView}
-        contentContainerStyle={[
-          styles.listContent,
-          role === "user" && styles.listContentWithFab,
-        ]}
+        contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
       >
         {chatList.length === 0 ? (
           <View style={styles.emptyState}>
             <Text style={styles.emptyTitle}>Belum ada riwayat chat</Text>
             <Text style={styles.emptyDescription}>
-              {role === "user"
-                ? "Mulai ruang obrolan baru untuk bercerita. Sesi yang berjalan maupun selesai akan muncul di sini."
-                : "Percakapan yang pernah kamu tangani akan tersimpan di daftar ini untuk dibaca kembali."}
+              Percakapan yang pernah kamu tangani akan tersimpan di daftar ini
+              untuk dibaca kembali.
             </Text>
           </View>
         ) : (
@@ -154,18 +148,6 @@ export default function ListenerChatHistory() {
           })
         )}
       </ScrollView>
-
-      {role === "user" && (
-        <View style={styles.bottomBar}>
-          <TouchableOpacity
-            activeOpacity={0.85}
-            onPress={onCreateRoom}
-            style={styles.createButton}
-          >
-            <Text style={styles.createButtonText}>+ Buat Room Baru</Text>
-          </TouchableOpacity>
-        </View>
-      )}
     </SafeAreaView>
   );
 }

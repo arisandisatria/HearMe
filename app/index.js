@@ -41,7 +41,7 @@ export default function App() {
             style={styles.button}
             onPress={() =>
               router.push({
-                pathname: "/listener/listener-chat-history",
+                pathname: "/listener/input-listener-name",
                 params: { role: "listener" },
               })
             }
