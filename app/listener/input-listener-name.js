@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
@@ -15,16 +16,41 @@ export default function InputListenerName({}) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [errorText, setErrorText] = useState("");
-
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const trimmedName = name.trim();
-  // const isDisabled = isSubmitting || trimmedName.length < 2;
   const isDisabled = trimmedName.length < 2;
 
-  const handlePressSave = () => {
+  const handlePressSave = async () => {
+    setIsSubmitting(true);
     if (trimmedName.length < 2) {
       setErrorText("Nama minimal 2 karakter agar mudah dikenali.");
       return;
     }
+    if (trimmedName.length > 24) {
+      setErrorText("Nama tidak boleh melebihi 24 karakter.");
+      return;
+    }
+
+    const randomChar = Math.random().toString(36).substring(2, 10);
+
+    const listenerName = {
+      id: `listener-${Date.now()}.${randomChar}`,
+      name: trimmedName,
+      status: "available",
+      rating: 0,
+      reviewCount: 0,
+      updatedAt: Date.now(),
+    };
+
+    try {
+      const parseName = JSON.stringify(listenerName);
+      await AsyncStorage.setItem("listener", parseName);
+    } catch (error) {
+      setErrorText("Kesalahan server!");
+      setIsSubmitting(false);
+      return;
+    }
+    setIsSubmitting(false);
     setErrorText("");
     router.replace("/listener/listener-chat-history");
   };
@@ -75,8 +101,8 @@ export default function InputListenerName({}) {
                 autoFocus
                 autoCorrect={false}
                 returnKeyType="done"
+                editable={!isSubmitting}
                 onSubmitEditing={handlePressSave}
-                // editable={!isSubmitting}
                 style={[styles.input, errorText ? styles.inputError : null]}
               />
 
@@ -104,8 +130,7 @@ export default function InputListenerName({}) {
                   isDisabled && styles.submitButtonTextDisabled,
                 ]}
               >
-                {/* {isSubmitting ? "Menyimpan..." : "Simpan & Lanjutkan"} */}
-                Simpan
+                {isSubmitting ? "Menyimpan..." : "Simpan"}
               </Text>
             </TouchableOpacity>
           </View>

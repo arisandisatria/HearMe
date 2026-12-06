@@ -10,15 +10,39 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { db } from "../../services/firebase";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export default function ListenerChatHistory() {
   const router = useRouter();
   const { role } = useLocalSearchParams();
   const [chatList, setChatList] = useState([]);
+  const [listenerData, setListenerData] = useState("");
 
-  // useEffect(() => {
-  //   const chatListsRef = ref(db, ``)
-  // }, [])
+  useEffect(() => {
+    getListenerData();
+  }, []);
+
+  async function getListenerData() {
+    const getListenerItem = await AsyncStorage.getItem("listener");
+    const parseData =
+      getListenerItem != null ? JSON.parse(getListenerItem) : "";
+    setListenerData(parseData);
+  }
+
+  async function backToIndex() {
+    try {
+      const updatedData = {
+        ...listenerData,
+        status: "offline",
+      };
+      setListenerData(updatedData);
+      const parseData = JSON.stringify(updatedData);
+      await AsyncStorage.setItem("listener", parseData);
+      router.replace("/");
+    } catch (error) {
+      console.log("Kesalahan server!");
+    }
+  }
 
   const getStatusMeta = (status) => {
     switch (status) {
@@ -54,7 +78,7 @@ export default function ListenerChatHistory() {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <TouchableOpacity
-          onPress={() => router.replace("/")}
+          onPress={() => backToIndex()}
           activeOpacity={0.75}
           style={styles.backButton}
         >
@@ -63,7 +87,7 @@ export default function ListenerChatHistory() {
 
         <View style={styles.headerCenter}>
           <Text style={styles.headerTitle}>Riwayat Chat</Text>
-          <Text style={styles.headerSubtitle}>Sesi yang pernah ditangani</Text>
+          <Text style={styles.headerSubtitle}>@{listenerData.name}</Text>
         </View>
 
         <View style={styles.headerRightSpacer} />
