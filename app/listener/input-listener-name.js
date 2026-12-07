@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
-import React, { useState } from "react";
+import { ref, set } from "firebase/database";
+import { useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -11,6 +12,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { db } from "../../services/firebase";
 
 export default function InputListenerName({}) {
   const router = useRouter();
@@ -21,7 +23,8 @@ export default function InputListenerName({}) {
   const isDisabled = trimmedName.length < 2;
 
   const handlePressSave = async () => {
-    setIsSubmitting(true);
+    setErrorText("");
+
     if (trimmedName.length < 2) {
       setErrorText("Nama minimal 2 karakter agar mudah dikenali.");
       return;
@@ -31,10 +34,13 @@ export default function InputListenerName({}) {
       return;
     }
 
-    const randomChar = Math.random().toString(36).substring(2, 10);
+    setIsSubmitting(true);
 
-    const listenerName = {
-      id: `listener-${Date.now()}.${randomChar}`,
+    const randomChar = Math.random().toString(36).substring(2, 10);
+    const listenerId = `listener-${Date.now()}_${randomChar}`;
+
+    const listenerData = {
+      id: listenerId,
       name: trimmedName,
       status: "available",
       rating: 0,
@@ -43,16 +49,21 @@ export default function InputListenerName({}) {
     };
 
     try {
-      const parseName = JSON.stringify(listenerName);
+      const listenerRef = ref(db, `availableListener/${listenerId}`);
+      await set(listenerRef, listenerData);
+
+      const parseName = JSON.stringify(listenerData);
       await AsyncStorage.setItem("listener", parseName);
+
+      setIsSubmitting(false);
+      setErrorText("");
+      router.replace("/listener/listener-chat-history");
     } catch (error) {
+      console.log("Gagal menyimpan listener:", error);
       setErrorText("Kesalahan server!");
       setIsSubmitting(false);
       return;
     }
-    setIsSubmitting(false);
-    setErrorText("");
-    router.replace("/listener/listener-chat-history");
   };
 
   return (

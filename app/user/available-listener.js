@@ -1,5 +1,6 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useRouter } from "expo-router";
+import { useEffect, useState } from "react";
 import {
   ScrollView,
   StyleSheet,
@@ -7,50 +8,56 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { db, onValue, ref } from "../../services/firebase";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-const DUMMY_LISTENERS = [
-  {
-    id: "listener-1",
-    name: "Nadia Pratama",
-    roleTag: "Peer Listener",
-    bio: "Nyaman diajak cerita soal overthinking, tekanan kerja, dan perasaan lelah mental tanpa dihakimi.",
-    rating: 4.9,
-    reviewCount: 48,
-    sessionsCompleted: 64,
-    specialties: ["Cemas & Overthinking", "Burnout"],
-    status: "online", // "online" | "busy"
-  },
-  {
-    id: "listener-2",
-    name: "Raka Wijaya",
-    roleTag: "Active Listener",
-    bio: "Membantu merapikan pikiran pelan-pelan dan mendengarkan dengan tenang saat kamu butuh teman bicara.",
-    rating: 4.8,
-    reviewCount: 31,
-    sessionsCompleted: 42,
-    specialties: ["Relasi & Keluarga", "Keputusan Hidup"],
-    status: "online",
-  },
-  {
-    id: "listener-3",
-    name: "Salsa Maharani",
-    roleTag: "Peer Listener",
-    bio: "Fokus mendengarkan cerita sehari-hari, rasa kesepian, dan membantu menemukan sudut pandang baru.",
-    rating: 4.7,
-    reviewCount: 19,
-    sessionsCompleted: 27,
-    specialties: ["Kesepian", "Self-Esteem"],
-    status: "busy",
-  },
-];
-
-export default function AvailableListeners({ listeners = DUMMY_LISTENERS }) {
-  const [availableListener, setAvailableListener] = useState(DUMMY_LISTENERS);
+export default function AvailableListeners() {
+  const [availableListener, setAvailableListener] = useState([]);
   const [pageContent, setPageContent] = useState("available-listener");
   const [chatList, setChatList] = useState([]);
   const router = useRouter();
-  const { role } = useLocalSearchParams();
+  const [currentListenerId, setCurrentListenerId] = useState();
+
+  useEffect(() => {
+    async function loadCurrentListenerId() {
+      try {
+        const savedListener = await AsyncStorage.getItem("listener");
+        if (savedListener) {
+          const parseData = JSON.parse(savedListener);
+          setCurrentListenerId(parseData?.id ?? null);
+        }
+      } catch (error) {
+        console.log("Gagal loading data listener lokal:", error);
+      }
+    }
+
+    loadCurrentListenerId();
+  }, []);
+
+  useEffect(() => {
+    const availableListenerRef = ref(db, "availableListener");
+
+    const unsubscribe = onValue(availableListenerRef, (snapshot) => {
+      const data = snapshot.val();
+
+      if (data) {
+        const loadedListeners = Object.keys(data).map((key) => ({
+          id: key,
+          ...data[key],
+        }));
+
+        const otherListeners = currentListenerId
+          ? loadedListeners.filter((item) => item.id !== currentListenerId)
+          : loadedListeners;
+
+        setAvailableListener(loadedListeners);
+      } else {
+        setAvailableListener([]);
+      }
+    });
+
+    return () => unsubscribe();
+  }, [currentListenerId]);
 
   const getStatusMeta = (status) => {
     switch (status) {
@@ -82,8 +89,8 @@ export default function AvailableListeners({ listeners = DUMMY_LISTENERS }) {
     }
   };
 
-  const onlineCount = listeners.filter(
-    (item) => item.status === "online",
+  const onlineCount = availableListener.filter(
+    (item) => item.status === "online" || item.status === "available",
   ).length;
 
   const getInitials = (name = "") => {
@@ -219,7 +226,7 @@ export default function AvailableListeners({ listeners = DUMMY_LISTENERS }) {
             style={styles.scrollView}
             contentContainerStyle={[
               styles.listContent,
-              role === "user" && styles.listContentWithFab,
+              styles.listContentWithFab,
             ]}
             showsVerticalScrollIndicator={false}
           >
@@ -307,7 +314,7 @@ export default function AvailableListeners({ listeners = DUMMY_LISTENERS }) {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <TouchableOpacity
-          onPress={() => router.back()}
+          onPress={() => router.replace("/")}
           activeOpacity={0.75}
           style={styles.backButton}
         >

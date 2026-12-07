@@ -1,5 +1,4 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { ref } from "firebase/database";
+import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   ScrollView,
@@ -9,12 +8,10 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { db } from "../../services/firebase";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export default function ListenerChatHistory() {
   const router = useRouter();
-  const { role } = useLocalSearchParams();
   const [chatList, setChatList] = useState([]);
   const [listenerData, setListenerData] = useState("");
 
@@ -23,10 +20,14 @@ export default function ListenerChatHistory() {
   }, []);
 
   async function getListenerData() {
-    const getListenerItem = await AsyncStorage.getItem("listener");
-    const parseData =
-      getListenerItem != null ? JSON.parse(getListenerItem) : "";
-    setListenerData(parseData);
+    try {
+      const getListenerItem = await AsyncStorage.getItem("listener");
+      const parseData =
+        getListenerItem != null ? JSON.parse(getListenerItem) : "";
+      setListenerData(parseData);
+    } catch (error) {
+      console.log("Kesalahan Server!");
+    }
   }
 
   async function backToIndex() {
@@ -87,7 +88,7 @@ export default function ListenerChatHistory() {
 
         <View style={styles.headerCenter}>
           <Text style={styles.headerTitle}>Riwayat Chat</Text>
-          <Text style={styles.headerSubtitle}>@{listenerData.name}</Text>
+          <Text style={styles.headerSubtitle}>@{listenerData?.name}</Text>
         </View>
 
         <View style={styles.headerRightSpacer} />

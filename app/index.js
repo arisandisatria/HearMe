@@ -3,29 +3,21 @@ import { StyleSheet, Text, View, TouchableOpacity } from "react-native";
 import { useRouter } from "expo-router";
 import { db, push } from "../services/firebase";
 import { ref, set } from "firebase/database";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export default function App() {
   const router = useRouter();
 
-  async function handleCreateUserRoom() {
-    try {
-      const roomRef = ref(db, "rooms");
+  async function handleListenerEnter() {
+    const listenerData = await AsyncStorage.getItem("listener");
+    const parseData = listenerData != null ? JSON.parse(listenerData) : "";
 
-      const newRoomRef = push(roomRef);
-      const roomId = newRoomRef.key;
-
-      await set(newRoomRef, {
-        status: "waiting",
-        createdAt: Date.now(),
-      });
-
-      router.push({
-        pathname: "/chat",
-        params: { role: "user", roomId },
-      });
-    } catch (error) {
-      console.log("Failed making room:", error);
-    }
+    parseData == null
+      ? router.push("/listener/input-listener-name")
+      : router.push({
+          pathname: "/listener/listener-chat-history",
+          params: parseData,
+        });
   }
 
   return (
@@ -39,23 +31,13 @@ export default function App() {
         <View style={styles.roleButtonContainer}>
           <TouchableOpacity
             style={styles.button}
-            onPress={() =>
-              router.push({
-                pathname: "/listener/input-listener-name",
-                params: { role: "listener" },
-              })
-            }
+            onPress={() => handleListenerEnter()}
           >
             <Text style={styles.buttonText}>Mulai sebagai Listener</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.button}
-            onPress={() =>
-              router.push({
-                pathname: "/user/available-listener",
-                params: { role: "user" },
-              })
-            }
+            onPress={() => router.push("/user/available-listener")}
           >
             <Text style={styles.buttonText}>Mulai sebagai User</Text>
           </TouchableOpacity>
