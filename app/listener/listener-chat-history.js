@@ -13,7 +13,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 export default function ListenerChatHistory() {
   const router = useRouter();
   const [chatList, setChatList] = useState([]);
-  const [listenerData, setListenerData] = useState("");
+  const [listenerData, setListenerData] = useState();
 
   useEffect(() => {
     getListenerData();
@@ -23,7 +23,7 @@ export default function ListenerChatHistory() {
     try {
       const getListenerItem = await AsyncStorage.getItem("listener");
       const parseData =
-        getListenerItem != null ? JSON.parse(getListenerItem) : "";
+        getListenerItem != null ? JSON.parse(getListenerItem) : null;
       setListenerData(parseData);
     } catch (error) {
       console.log("Kesalahan Server!");
@@ -32,17 +32,21 @@ export default function ListenerChatHistory() {
 
   async function backToIndex() {
     try {
+      if (!listenerData) router.replace("/");
+
       const updatedData = {
         ...listenerData,
         status: "offline",
       };
+
       setListenerData(updatedData);
+
       const parseData = JSON.stringify(updatedData);
       await AsyncStorage.setItem("listener", parseData);
-      router.replace("/");
     } catch (error) {
       console.log("Kesalahan server!");
     }
+    router.replace("/");
   }
 
   const getStatusMeta = (status) => {

@@ -1,23 +1,54 @@
 import { SafeAreaView } from "react-native-safe-area-context";
-import { StyleSheet, Text, View, TouchableOpacity } from "react-native";
+import {
+  StyleSheet,
+  Text,
+  View,
+  TouchableOpacity,
+  ActivityIndicator,
+} from "react-native";
 import { useRouter } from "expo-router";
-import { db, push } from "../services/firebase";
-import { ref, set } from "firebase/database";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { get, ref } from "firebase/database";
+import { db } from "../services/firebase";
+import { useState } from "react";
 
 export default function App() {
   const router = useRouter();
+  const [isLoading, setIsLoading] = useState(false);
 
   async function handleListenerEnter() {
-    const listenerData = await AsyncStorage.getItem("listener");
-    const parseData = listenerData != null ? JSON.parse(listenerData) : "";
+    setIsLoading(true);
+    try {
+      const listenerData = await AsyncStorage.getItem("listener");
+      const parseData = listenerData != null ? JSON.parse(listenerData) : null;
 
-    parseData == null
-      ? router.push("/listener/input-listener-name")
-      : router.push({
-          pathname: "/listener/listener-chat-history",
-          params: parseData,
-        });
+      if (!parseData) {
+        await AsyncStorage.removeItem("listener");
+        router.push("/listener/input-listener-name");
+        setIsLoading(false);
+        return;
+      }
+
+      const listenerSnap = await get(
+        ref(db, `availableListener/${parseData.id}`),
+      );
+
+      if (!listenerSnap.exists()) {
+        await AsyncStorage.removeItem("listener");
+        router.push("/listener/input-listener-name");
+        setIsLoading(false);
+        return;
+      }
+
+      router.push({
+        pathname: "/listener/listener-chat-history",
+        params: parseData,
+      });
+    } catch (error) {
+      console.log("Gagal memeriksa data listener:", error);
+      router.push("/listener/input-listener-name");
+    }
+    setIsLoading(false);
   }
 
   return (
@@ -33,13 +64,31 @@ export default function App() {
             style={styles.button}
             onPress={() => handleListenerEnter()}
           >
-            <Text style={styles.buttonText}>Mulai sebagai Listener</Text>
+            {isLoading ? (
+              <ActivityIndicator size="small" color="#F1F5F9" />
+            ) : (
+              <Text style={styles.buttonText}>Mulai sebagai Listener</Text>
+            )}
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.button}
             onPress={() => router.push("/user/available-listener")}
           >
             <Text style={styles.buttonText}>Mulai sebagai User</Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={[styles.roleButtonContainer, { marginTop: 60 }]}>
+          <Text style={[styles.title, { textAlign: "center" }]}>
+            Developer Mode
+          </Text>
+          <TouchableOpacity
+            style={styles.button}
+            onPress={async () => await AsyncStorage.removeItem("listener")}
+          >
+            <Text style={styles.buttonText}>
+              Hapus key item dari AsyncStorage
+            </Text>
           </TouchableOpacity>
         </View>
       </View>

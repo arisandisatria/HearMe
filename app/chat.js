@@ -18,9 +18,7 @@ export default function ChatScreen() {
   const [inputText, setInputText] = useState("");
   const [messages, setMessages] = useState([]);
 
-  const { role, roomId } = useLocalSearchParams();
-
-  const currentUserRole = role;
+  const { roomId, role, listenerId, listenerName } = useLocalSearchParams();
 
   useEffect(() => {
     const chatRef = ref(db, `chat/${roomId}/messages`);
@@ -56,14 +54,17 @@ export default function ChatScreen() {
     });
     setInputText("");
   };
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.chatHeader}>
-        <TouchableOpacity onPress={() => router.back()}>
+        <TouchableOpacity
+          onPress={() => router.replace("/user/available-listener")}
+        >
           <Text style={styles.backButton}>Keluar</Text>
         </TouchableOpacity>
         <View style={styles.headerInfo}>
-          <Text style={styles.headerTitle}>Sesi Anonim</Text>
+          <Text style={styles.headerTitle}>{listenerName}</Text>
         </View>
         <TouchableOpacity
           onPress={() =>
@@ -83,7 +84,7 @@ export default function ChatScreen() {
           contentContainerStyle={{ paddingVertical: 16 }}
         >
           {messages.map((msg) => {
-            const userRole = msg.sender === currentUserRole;
+            const userRole = msg.sender === role;
             return (
               <View
                 key={msg.id}
@@ -111,7 +112,7 @@ export default function ChatScreen() {
           <TextInput
             style={styles.textInput}
             placeholder="Tulis pesanmu di sini..."
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor="#64748B"
             value={inputText}
             onChangeText={setInputText}
           />
@@ -127,7 +128,7 @@ export default function ChatScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: "#0B0F19",
   },
   chatHeader: {
     flexDirection: "row",
@@ -136,12 +137,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#E5E7EB",
-    backgroundColor: "#FFFFFF",
+    borderBottomColor: "#1E293B",
+    backgroundColor: "#0F172A",
   },
   backButton: {
     fontSize: 14,
-    color: "#4B5563",
+    color: "#94A3B8",
     fontWeight: "500",
   },
   headerInfo: {
@@ -150,13 +151,13 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 15,
     fontWeight: "600",
-    color: "#111827",
+    color: "#F8FAFC",
   },
   sosButton: {
-    color: "#DC2626",
+    color: "#F87171",
     fontWeight: "bold",
     fontSize: 14,
-    backgroundColor: "#FEE2E2",
+    backgroundColor: "rgba(239, 68, 68, 0.15)",
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
@@ -166,18 +167,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   chatBubble: {
-    maxW: "80%",
     padding: 12,
     borderRadius: 16,
     marginVertical: 6,
     maxWidth: "75%",
   },
   rightBubble: {
-    backgroundColor: "#2563EB",
+    backgroundColor: "#F1F5F9",
     borderBottomRightRadius: 4,
   },
   leftBubble: {
-    backgroundColor: "#F3F4F6",
+    backgroundColor: "#38BDF8",
     borderBottomLeftRadius: 4,
   },
   chatText: {
@@ -185,38 +185,38 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   rightBubbleText: {
-    color: "#FFFFFF",
+    color: "#1E293B",
   },
   leftBubbleText: {
-    color: "#1F2937",
+    color: "#F1F5F9",
   },
   inputContainer: {
     flexDirection: "row",
     padding: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#0F172A",
     borderTopWidth: 1,
-    borderTopColor: "#E5E7EB",
+    borderTopColor: "#1E293B",
     alignItems: "center",
   },
   textInput: {
     flex: 1,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: "#1E293B",
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 20,
     fontSize: 14,
-    color: "#1F2937",
+    color: "#F8FAFC",
     maxHeight: 100,
   },
   sendButton: {
     marginLeft: 8,
-    backgroundColor: "#2563EB",
+    backgroundColor: "#38BDF8",
     paddingVertical: 10,
     paddingHorizontal: 16,
     borderRadius: 20,
   },
   sendButtonText: {
-    color: "#FFFFFF",
+    color: "#052E16",
     fontWeight: "600",
     fontSize: 14,
   },

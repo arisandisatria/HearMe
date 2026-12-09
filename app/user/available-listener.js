@@ -2,21 +2,24 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
+  ActivityIndicator,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
-import { db, onValue, ref } from "../../services/firebase";
+import { db, onValue, push, ref } from "../../services/firebase";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { set } from "firebase/database";
 
 export default function AvailableListeners() {
   const [availableListener, setAvailableListener] = useState([]);
   const [pageContent, setPageContent] = useState("available-listener");
   const [chatList, setChatList] = useState([]);
-  const router = useRouter();
   const [currentListenerId, setCurrentListenerId] = useState();
+  const [isLoading, setIsLoading] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
     async function loadCurrentListenerId() {
@@ -35,6 +38,7 @@ export default function AvailableListeners() {
   }, []);
 
   useEffect(() => {
+    setIsLoading(true);
     const availableListenerRef = ref(db, "availableListener");
 
     const unsubscribe = onValue(availableListenerRef, (snapshot) => {
@@ -51,8 +55,10 @@ export default function AvailableListeners() {
           : loadedListeners;
 
         setAvailableListener(loadedListeners);
+        setIsLoading(false);
       } else {
         setAvailableListener([]);
+        setIsLoading(false);
       }
     });
 
@@ -101,6 +107,32 @@ export default function AvailableListeners() {
       .join("");
   };
 
+  async function handleCreateUserRoom(listener) {
+    try {
+      const roomRef = ref(db, "rooms");
+
+      const newRoomRef = push(roomRef);
+      const roomId = newRoomRef.key;
+
+      await set(newRoomRef, {
+        status: "waiting",
+        createdAt: Date.now(),
+      });
+
+      router.push({
+        pathname: "/chat",
+        params: {
+          roomId,
+          role: "user",
+          listenerId: listener.id,
+          listenerName: listener.name,
+        },
+      });
+    } catch (error) {
+      console.log("Failed making room:", error);
+    }
+  }
+
   let content;
 
   switch (pageContent) {
@@ -111,7 +143,19 @@ export default function AvailableListeners() {
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
         >
-          {availableListener.length === 0 ? (
+          {isLoading ? (
+            <View style={styles.emptyCard}>
+              <ActivityIndicator
+                size="large"
+                color="#38BDF8"
+                style={{ marginBottom: 16 }}
+              />
+              <Text style={styles.emptyTitle}>Loading daftar listener...</Text>
+              <Text style={styles.emptyDesc}>
+                Sedang mencari listener yang sedang online untukmu.
+              </Text>
+            </View>
+          ) : availableListener.length === 0 ? (
             <View style={styles.emptyCard}>
               <Text style={styles.emptyTitle}>
                 Belum ada listener yang siap
@@ -121,14 +165,14 @@ export default function AvailableListeners() {
                 beberapa saat atau pilih filter semua listener.
               </Text>
             </View>
-          ) : pageContent == "available-listener" ? (
+          ) : (
             availableListener.map((listener) => {
               const isOnline = listener.status === "online";
 
               return (
                 <TouchableOpacity
                   key={listener.id}
-                  onPress={() => router.push("/user/user-chat-history")}
+                  onPress={() => handleCreateUserRoom(listener)}
                   style={[
                     styles.profileCard,
                     !isOnline && styles.profileCardBusy,
@@ -213,8 +257,6 @@ export default function AvailableListeners() {
                 </TouchableOpacity>
               );
             })
-          ) : (
-            <View></View>
           )}
         </ScrollView>
       );
@@ -230,7 +272,19 @@ export default function AvailableListeners() {
             ]}
             showsVerticalScrollIndicator={false}
           >
-            {chatList.length === 0 ? (
+            {isLoading ? (
+              <View style={styles.emptyCard}>
+                <ActivityIndicator
+                  size="large"
+                  color="#38BDF8"
+                  style={{ marginBottom: 16 }}
+                />
+                <Text style={styles.emptyTitle}>Loading daftar chat...</Text>
+                <Text style={styles.emptyDesc}>
+                  Sedang loading riwayat chat mu.
+                </Text>
+              </View>
+            ) : chatList.length === 0 ? (
               <View style={styles.emptyState}>
                 <Text style={styles.emptyTitle}>Belum ada riwayat chat</Text>
                 <Text style={styles.emptyDescription}>
@@ -350,7 +404,7 @@ export default function AvailableListeners() {
           </Text>
         </TouchableOpacity>
 
-        <View style={{ borderWidth: 2, borderColor: "#F1F5F9" }}></View>
+        <View style={{ borderWidth: 1, borderColor: "#F1F5F9" }}></View>
 
         <TouchableOpacity
           onPress={() => setPageContent("chat-history")}
