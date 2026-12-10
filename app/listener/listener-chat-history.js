@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
+  ActivityIndicator,
   ScrollView,
   StyleSheet,
   Text,
@@ -9,15 +10,46 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { onValue, push, ref, update } from "firebase/database";
+import { db } from "../../services/firebase";
 
 export default function ListenerChatHistory() {
   const router = useRouter();
   const [chatList, setChatList] = useState([]);
   const [listenerData, setListenerData] = useState();
+  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     getListenerData();
   }, []);
+
+  useEffect(() => {
+    if (!listenerData) return;
+
+    setIsLoading(true);
+    const roomsRef = ref(db, "rooms");
+
+    const unsubscribe = onValue(roomsRef, (snapshot) => {
+      const data = snapshot.val();
+
+      if (data) {
+        const loadedRooms = Object.keys(data)
+          .map((key) => ({
+            id: key,
+            ...data[key],
+          }))
+          .filter((room) => room.listenerId === listenerData.id);
+
+        setChatList(loadedRooms);
+        setIsLoading(false);
+      } else {
+        setAvailableListener([]);
+        setIsLoading(false);
+      }
+    });
+
+    return () => unsubscribe();
+  }, [listenerData]);
 
   async function getListenerData() {
     try {
@@ -47,6 +79,30 @@ export default function ListenerChatHistory() {
       console.log("Kesalahan server!");
     }
     router.replace("/");
+  }
+
+  async function handleEnterChatRoom(room) {
+    if (!room?.id) return;
+
+    try {
+      const roomRef = ref(db, `rooms/${room.id}`);
+
+      await update(roomRef, {
+        listenerId: listenerData?.id ?? room.listenerId,
+        status: "active",
+        updatedAt: Date.now(),
+      });
+
+      router.push({
+        pathname: "/chat",
+        params: {
+          roomId: room.id,
+          role: "listener",
+        },
+      });
+    } catch (error) {
+      console.log("Gagal masuk room:", error);
+    }
   }
 
   const getStatusMeta = (status) => {
@@ -103,7 +159,19 @@ export default function ListenerChatHistory() {
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
       >
-        {chatList.length === 0 ? (
+        {isLoading ? (
+          <View style={styles.emptyCard}>
+            <ActivityIndicator
+              size="large"
+              color="#38BDF8"
+              style={{ marginBottom: 16 }}
+            />
+            <Text style={styles.emptyTitle}>Loading riwayat chat...</Text>
+            <Text style={styles.emptyDesc}>
+              Sedang loading riwayat chat kamu.
+            </Text>
+          </View>
+        ) : chatList.length === 0 ? (
           <View style={styles.emptyState}>
             <Text style={styles.emptyTitle}>Belum ada riwayat chat</Text>
             <Text style={styles.emptyDescription}>
@@ -120,7 +188,7 @@ export default function ListenerChatHistory() {
               <TouchableOpacity
                 key={item.id ?? index}
                 activeOpacity={0.8}
-                onPress={() => onSelectItem?.(item)}
+                onPress={() => handleEnterChatRoom(item)}
                 style={[styles.card, isEnded && styles.cardEnded]}
               >
                 <View style={styles.cardTopRow}>
@@ -152,7 +220,7 @@ export default function ListenerChatHistory() {
                 </View>
 
                 <Text style={styles.cardTitle} numberOfLines={1}>
-                  {item.title ?? `Sesi ${index + 1}`}
+                  {`User ${index + 1}`}
                 </Text>
 
                 <Text style={styles.previewText} numberOfLines={2}>
@@ -231,6 +299,27 @@ const styles = StyleSheet.create({
   },
   listContentWithFab: {
     paddingBottom: 96,
+  },
+  emptyCard: {
+    backgroundColor: "#1E293B",
+    borderRadius: 16,
+    padding: 24,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#334155",
+    marginTop: 20,
+  },
+  emptyTitle: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#F1F5F9",
+    marginBottom: 6,
+  },
+  emptyDesc: {
+    fontSize: 13,
+    lineHeight: 20,
+    color: "#94A3B8",
+    textAlign: "center",
   },
   card: {
     backgroundColor: "#1E293B",

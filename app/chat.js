@@ -59,7 +59,11 @@ export default function ChatScreen() {
     <SafeAreaView style={styles.container}>
       <View style={styles.chatHeader}>
         <TouchableOpacity
-          onPress={() => router.replace("/user/available-listener")}
+          onPress={() => {
+            role == "user"
+              ? router.replace("/user/available-listener")
+              : router.replace("/");
+          }}
         >
           <Text style={styles.backButton}>Keluar</Text>
         </TouchableOpacity>

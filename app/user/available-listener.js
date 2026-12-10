@@ -18,8 +18,23 @@ export default function AvailableListeners() {
   const [pageContent, setPageContent] = useState("available-listener");
   const [chatList, setChatList] = useState([]);
   const [currentListenerId, setCurrentListenerId] = useState();
+  const [currentUserId, setCurrentUserId] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
+
+  useEffect(() => {
+    async function loadCurrentUserId() {
+      try {
+        const savedUserId = await AsyncStorage.getItem("userId");
+        setCurrentUserId(savedUserId ?? null);
+      } catch (error) {
+        console.log("Gagal memuat userId lokal:", error);
+        setCurrentUserId(null);
+      }
+    }
+
+    loadCurrentUserId();
+  }, []);
 
   useEffect(() => {
     async function loadCurrentListenerId() {
@@ -65,6 +80,38 @@ export default function AvailableListeners() {
     return () => unsubscribe();
   }, [currentListenerId]);
 
+  useEffect(() => {
+    if (!currentUserId) {
+      setChatList([]);
+      return;
+    }
+
+    setIsLoading(true);
+    const roomsRef = ref(db, "rooms");
+
+    const unsubscribe = onValue(roomsRef, (snapshot) => {
+      const data = snapshot.val();
+
+      if (data) {
+        const userRooms = Object.keys(data)
+          .map((key) => ({
+            id: key,
+            ...data[key],
+          }))
+          .filter((room) => room.userId === currentUserId)
+          .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
+
+        setChatList(userRooms);
+      } else {
+        setChatList([]);
+      }
+
+      setIsLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [currentUserId]);
+
   const getStatusMeta = (status) => {
     switch (status) {
       case "active":
@@ -107,6 +154,16 @@ export default function AvailableListeners() {
       .join("");
   };
 
+  async function createUserId() {
+    const savedUserId = await AsyncStorage.getItem("userId");
+    if (savedUserId) return savedUserId;
+
+    const randomChar = Math.random().toString(36).substring(2, 10);
+    const newUserId = `user-${Date.now()}_${randomChar}`;
+    await AsyncStorage.setItem("userId", newUserId);
+    return newUserId;
+  }
+
   async function handleCreateUserRoom(listener) {
     try {
       const roomRef = ref(db, "rooms");
@@ -114,7 +171,11 @@ export default function AvailableListeners() {
       const newRoomRef = push(roomRef);
       const roomId = newRoomRef.key;
 
+      const userId = await createUserId();
+
       await set(newRoomRef, {
+        userId: userId,
+        listenerId: listener?.id ?? null,
         status: "waiting",
         createdAt: Date.now(),
       });
@@ -129,8 +190,22 @@ export default function AvailableListeners() {
         },
       });
     } catch (error) {
-      console.log("Failed making room:", error);
+      console.log("Gagal membuat room:", error);
     }
+  }
+
+  function handleOpenHistoryChat(item) {
+    if (!item?.id) return;
+
+    router.push({
+      pathname: "/chat",
+      params: {
+        roomId: item.id,
+        role: "user",
+        listenerId: item.listenerId,
+        listenerName: item.listenerName,
+      },
+    });
   }
 
   let content;
@@ -301,7 +376,7 @@ export default function AvailableListeners() {
                   <TouchableOpacity
                     key={item.id ?? index}
                     activeOpacity={0.8}
-                    onPress={() => onSelectItem?.(item)}
+                    onPress={() => handleOpenHistoryChat(item)}
                     style={[styles.card, isEnded && styles.cardEnded]}
                   >
                     <View style={styles.cardTopRow}>
@@ -333,7 +408,9 @@ export default function AvailableListeners() {
                     </View>
 
                     <Text style={styles.cardTitle} numberOfLines={1}>
-                      {item.title ?? `Sesi ${index + 1}`}
+                      {item.listenerName
+                        ? `Chat dengan ${item.listenerName}`
+                        : (item.title ?? `Sesi ${index + 1}`)}
                     </Text>
 
                     <Text style={styles.previewText} numberOfLines={2}>
