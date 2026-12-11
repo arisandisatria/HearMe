@@ -20,6 +20,7 @@ export default function AvailableListeners() {
   const [currentListenerId, setCurrentListenerId] = useState();
   const [currentUserId, setCurrentUserId] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [userRooms, setUserRooms] = useState([]);
   const router = useRouter();
 
   useEffect(() => {
@@ -69,7 +70,7 @@ export default function AvailableListeners() {
           ? loadedListeners.filter((item) => item.id !== currentListenerId)
           : loadedListeners;
 
-        setAvailableListener(loadedListeners);
+        setAvailableListener(otherListeners);
         setIsLoading(false);
       } else {
         setAvailableListener([]);
@@ -82,6 +83,7 @@ export default function AvailableListeners() {
 
   useEffect(() => {
     if (!currentUserId) {
+      setUserRooms([]);
       setChatList([]);
       return;
     }
@@ -93,16 +95,22 @@ export default function AvailableListeners() {
       const data = snapshot.val();
 
       if (data) {
-        const userRooms = Object.keys(data)
+        const filteredRooms = Object.keys(data)
           .map((key) => ({
             id: key,
             ...data[key],
           }))
           .filter((room) => room.userId === currentUserId)
-          .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
+          .sort(
+            (a, b) =>
+              (b.lastMessageAt ?? b.createdAt ?? 0) -
+              (a.lastMessageAt ?? a.createdAt ?? 0),
+          );
 
-        setChatList(userRooms);
+        setUserRooms(filteredRooms);
+        setChatList(filteredRooms);
       } else {
+        setUserRooms([]);
         setChatList([]);
       }
 
@@ -166,16 +174,38 @@ export default function AvailableListeners() {
 
   async function handleCreateUserRoom(listener) {
     try {
-      const roomRef = ref(db, "rooms");
+      if (!listener?.id) return;
 
+      const userId = await createUserId();
+      if (!currentUserId) {
+        setCurrentUserId(userId);
+      }
+
+      const existingRoom = userRooms.find(
+        (room) => room.userId === userId && room.listenerId === listener.id,
+      );
+
+      if (existingRoom) {
+        router.push({
+          pathname: "/chat",
+          params: {
+            roomId: existingRoom.id,
+            role: "user",
+            listenerId: listener.id,
+            listenerName: existingRoom.listenerName ?? listener.name,
+          },
+        });
+        return;
+      }
+
+      const roomRef = ref(db, "rooms");
       const newRoomRef = push(roomRef);
       const roomId = newRoomRef.key;
 
-      const userId = await createUserId();
-
       await set(newRoomRef, {
-        userId: userId,
-        listenerId: listener?.id ?? null,
+        userId,
+        listenerId: listener.id,
+        listenerName: listener.name,
         status: "waiting",
         createdAt: Date.now(),
       });
@@ -190,7 +220,7 @@ export default function AvailableListeners() {
         },
       });
     } catch (error) {
-      console.log("Gagal membuat room:", error);
+      console.log("Gagal membuka atau membuat room:", error);
     }
   }
 
@@ -206,6 +236,20 @@ export default function AvailableListeners() {
         listenerName: item.listenerName,
       },
     });
+  }
+
+  function formatRoomTime(createdAt) {
+    if (!createdAt) return "Baru saja";
+    const diffMinutes = Math.max(
+      0,
+      Math.floor((Date.now() - createdAt) / 60000),
+    );
+    if (diffMinutes < 1) return "Baru saja";
+    if (diffMinutes < 60) return `${diffMinutes} mnt lalu`;
+    const diffHours = Math.floor(diffMinutes / 60);
+    if (diffHours < 24) return `${diffHours} jam lalu`;
+    const diffDays = Math.floor(diffHours / 24);
+    return `${diffDays} hari lalu`;
   }
 
   let content;
@@ -289,7 +333,7 @@ export default function AvailableListeners() {
                               { color: isOnline ? "#4ADE80" : "#FBBF24" },
                             ]}
                           >
-                            {isOnline ? "Online" : "Sibuk"}
+                            {isOnline ? "Online" : "offline"}
                           </Text>
                         </View>
                       </View>
@@ -403,7 +447,7 @@ export default function AvailableListeners() {
                       </View>
 
                       <Text style={styles.timeText}>
-                        {item.timeLabel ?? "Baru saja"}
+                        {formatRoomTime(item.createdAt)}
                       </Text>
                     </View>
 

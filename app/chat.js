@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { db, onValue, push, ref } from "../services/firebase";
+import { update } from "firebase/database";
 
 export default function ChatScreen() {
   const router = useRouter();
@@ -19,6 +20,8 @@ export default function ChatScreen() {
   const [messages, setMessages] = useState([]);
 
   const { roomId, role, listenerId, listenerName } = useLocalSearchParams();
+
+  console.log(listenerName);
 
   useEffect(() => {
     const chatRef = ref(db, `chat/${roomId}/messages`);
@@ -40,20 +43,30 @@ export default function ChatScreen() {
     return () => unsubscribe();
   }, []);
 
-  const sendMessage = async () => {
-    if (!inputText.trim()) return;
+  async function sendMessage() {
+    const trimmedText = inputText.trim();
+    if (!trimmedText || !roomId) return;
 
     const chatRef = ref(db, `chat/${roomId}/messages`);
+    const roomRef = ref(db, `rooms/${roomId}`);
 
-    if (!chatRef) return;
+    try {
+      await push(chatRef, {
+        sender: role,
+        text: trimmedText,
+        timestamp: Date.now(),
+      });
 
-    await push(chatRef, {
-      sender: role,
-      text: inputText,
-      timestamp: Date.now(),
-    });
-    setInputText("");
-  };
+      await update(roomRef, {
+        lastMessage: trimmedText,
+        lastMessageAt: Date.now(),
+      });
+
+      setInputText("");
+    } catch (error) {
+      console.log("Gagal mengirim pesan:", error);
+    }
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -67,9 +80,6 @@ export default function ChatScreen() {
         >
           <Text style={styles.backButton}>Keluar</Text>
         </TouchableOpacity>
-        <View style={styles.headerInfo}>
-          <Text style={styles.headerTitle}>{listenerName}</Text>
-        </View>
         <TouchableOpacity
           onPress={() =>
             alert("Nomor Darurat Hotline Kesehatan Mental: 119 (Ext 8)")

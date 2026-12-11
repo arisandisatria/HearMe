@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { onValue, push, ref, update } from "firebase/database";
+import { onValue, ref, update } from "firebase/database";
 import { db } from "../../services/firebase";
 
 export default function ListenerChatHistory() {
@@ -43,7 +43,7 @@ export default function ListenerChatHistory() {
         setChatList(loadedRooms);
         setIsLoading(false);
       } else {
-        setAvailableListener([]);
+        setChatList([]);
         setIsLoading(false);
       }
     });
